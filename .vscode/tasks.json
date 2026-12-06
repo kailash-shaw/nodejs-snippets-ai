@@ -1,0 +1,49 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Node.js Snippets & AI: Compile",
+			"type": "shell",
+			"command": "npm.cmd",
+			"args": [
+				"run",
+				"compile"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$tsc"
+			],
+			"group": "build"
+		},
+		{
+			"label": "Node.js Snippets & AI: Test",
+			"type": "shell",
+			"command": "npm.cmd",
+			"args": [
+				"test"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$tsc"
+			],
+			"group": "test"
+		},
+		{
+			"label": "Node.js Snippets & AI: Watch Compile",
+			"type": "shell",
+			"command": "npm.cmd",
+			"args": [
+				"run",
+				"watch"
+			],
+			"isBackground": true,
+			"problemMatcher": [
+				"$tsc-watch"
+			],
+			"group": "build",
+			"runOptions": {
+				"runOn": "folderOpen"
+			}
+		}
+	]
+}

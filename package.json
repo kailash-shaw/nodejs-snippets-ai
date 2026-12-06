@@ -1,0 +1,180 @@
+{
+  "name": "nodejs-snippets-ai",
+  "displayName": "Node.js Snippets & AI",
+  "description": "Generate JavaScript and TypeScript Node.js backends with CRUD, authentication, snippets, ORM/ODM relationships, Redis utilities, and file uploads.",
+  "version": "0.2.0",
+  "publisher": "Node",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "bin": {
+    "node-gen": "./bin/generate.js"
+  },
+  "categories": [
+    "Other",
+    "Snippets"
+  ],
+  "activationEvents": [
+    "onCommand:nodejs-snippets-ai.initialize",
+    "onCommand:nodejs-snippets-ai.addModule",
+    "onCommand:nodejs-snippets-ai.generateAuth",
+    "onCommand:nodejs-snippets-ai.addAllUtilities",
+    "onCommand:nodejs-snippets-ai.addUtilities",
+    "onCommand:nodejs-snippets-ai.generateComponent",
+    "onCommand:nodejs-snippets-ai.setupSwagger",
+    "onCommand:nodejs-snippets-ai.refreshSideMenu",
+    "onCommand:nodejs-snippets-ai.insertSnippet",
+    "onCommand:Node.ninit"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "nodejs-snippets-ai-sidebar",
+          "title": "Node.js Tools & Snippets",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "nodejs-snippets-ai-sidebar": [
+        {
+          "id": "nodejs-snippets-ai.generatorsView",
+          "name": "Component Generators",
+          "icon": "$(file-code)"
+        },
+        {
+          "id": "nodejs-snippets-ai.projectActionsView",
+          "name": "Project Scaffolding",
+          "icon": "$(server-process)"
+        },
+        {
+          "id": "nodejs-snippets-ai.snippetsExplorerView",
+          "name": "Snippets Explorer (Click to Insert)",
+          "icon": "$(library)"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "nodejs-snippets-ai.refreshSideMenu",
+          "when": "view == nodejs-snippets-ai.generatorsView || view == nodejs-snippets-ai.projectActionsView || view == nodejs-snippets-ai.snippetsExplorerView",
+          "group": "navigation"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "nodejs-snippets-ai.initialize",
+        "title": "nd-init: Generate Backend Starter (Express MVC/Feature/Layered)"
+      },
+      {
+        "command": "nodejs-snippets-ai.addModule",
+        "title": "nd-add-module: Add Protected CRUD Module"
+      },
+      {
+        "command": "nodejs-snippets-ai.generateAuth",
+        "title": "nd-auth: Generate JWT Auth"
+      },
+      {
+        "command": "nodejs-snippets-ai.addAllUtilities",
+        "title": "nd-utils-all: Generate All Backend Utilities (11-in-1)"
+      },
+      {
+        "command": "nodejs-snippets-ai.addUtilities",
+        "title": "nd-utils: Add Backend Utilities (Redis/Upload/Logger/S3)"
+      },
+      {
+        "command": "nodejs-snippets-ai.generateComponent",
+        "title": "nd-generate: Generate Component (Controller/Model/Route/Middleware/Resource)"
+      },
+      {
+        "command": "nodejs-snippets-ai.setupSwagger",
+        "title": "nd-swagger: Setup Swagger OpenAPI Documentation"
+      },
+      {
+        "command": "nodejs-snippets-ai.refreshSideMenu",
+        "title": "nd-refresh: Refresh Side Menu",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "nodejs-snippets-ai.insertSnippet",
+        "title": "nd-insert-snippet: Insert Snippet into Active Editor"
+      },
+      {
+        "command": "Node.ninit",
+        "title": "nd-ninit: Initialize Legacy Project"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "typescript",
+        "path": "./snippets/nodejs-snippets-ai.typescript.code-snippets"
+      },
+      {
+        "language": "javascript",
+        "path": "./snippets/nodejs-snippets-ai.javascript.code-snippets"
+      },
+      {
+        "language": "typescript",
+        "path": "./snippets/Node.code-snippets"
+      },
+      {
+        "language": "javascript",
+        "path": "./snippets/orm-odm.code-snippets"
+      },
+      {
+        "language": "typescript",
+        "path": "./snippets/orm-odm.code-snippets"
+      },
+      {
+        "language": "javascript",
+        "path": "./snippets/file-upload.code-snippets"
+      },
+      {
+        "language": "typescript",
+        "path": "./snippets/file-upload.code-snippets"
+      },
+      {
+        "language": "javascript",
+        "path": "./snippets/redis-utilities.code-snippets"
+      },
+      {
+        "language": "typescript",
+        "path": "./snippets/redis-utilities.code-snippets"
+      },
+      {
+        "language": "javascript",
+        "path": "./snippets/generators.code-snippets"
+      },
+      {
+        "language": "typescript",
+        "path": "./snippets/generators.code-snippets"
+      },
+      {
+        "language": "javascript",
+        "path": "./snippets/pagination.code-snippets"
+      },
+      {
+        "language": "typescript",
+        "path": "./snippets/pagination.code-snippets"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "build": "npm run compile",
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "generate": "node bin/generate.js",
+    "test": "npm run compile && node --test dist/test/project.test.js dist/test/snippets-and-generator.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.8.3"
+  }
+}

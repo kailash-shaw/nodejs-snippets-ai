@@ -1,0 +1,1634 @@
+{
+  "Express CRUD controller": {
+    "prefix": [
+      "nd-crud-controller",
+      "njs-crud-controller",
+      "node-crud-controller"
+    ],
+    "body": [
+      "const service = require(\"${1:../services}/${2:items}.service\");",
+      "",
+      "async function list(req, res, next) {",
+      "  try {",
+      "    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);",
+      "    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));",
+      "    const result = await service.list({ page, limit, search: req.query.q, sortBy: req.query.sortBy, order: req.query.order }, res.locals.auth);",
+      "    res.json({ data: result.data, pagination: { page, limit, total: result.total, totalPages: Math.ceil(result.total / limit) } });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "module.exports = { list };"
+    ],
+    "description": "Create a paginated Express controller handler"
+  },
+  "Express protected CRUD routes": {
+    "prefix": [
+      "nd-crud-routes",
+      "njs-crud-routes",
+      "node-crud-routes"
+    ],
+    "body": [
+      "const express = require(\"express\");",
+      "const controller = require(\"${1:../controllers}/${2:items}.controller\");",
+      "const { requireAuth, requireRole } = require(\"${3:../middleware/auth.middleware}\");",
+      "const { asyncHandler } = require(\"${4:../utils/async-handler}\");",
+      "",
+      "const router = express.Router();",
+      "router.use(requireAuth);",
+      "router.get(\"/\", asyncHandler(controller.list));",
+      "router.post(\"/\", asyncHandler(controller.create));",
+      "router.get(\"/:id\", asyncHandler(controller.getById));",
+      "router.put(\"/:id\", asyncHandler(controller.update));",
+      "router.delete(\"/:id\", requireRole(\"admin\"), asyncHandler(controller.remove));",
+      "",
+      "module.exports = router;"
+    ],
+    "description": "Create protected CRUD routes with administrator-only deletion"
+  },
+  "JWT authentication middleware": {
+    "prefix": [
+      "nd-jwt-auth",
+      "njs-jwt-middleware",
+      "node-jwt-middleware"
+    ],
+    "body": [
+      "const jwt = require(\"jsonwebtoken\");",
+      "",
+      "function requireAuth(req, res, next) {",
+      "  const header = req.headers.authorization;",
+      "  const secret = process.env.JWT_SECRET;",
+      "  if (!secret || secret.length < 32) return res.status(500).json({ error: \"Authentication is not configured.\" });",
+      "  if (typeof header !== \"string\" || !header.startsWith(\"Bearer \")) return res.status(401).json({ error: \"Bearer token required.\" });",
+      "  try {",
+      "    const payload = jwt.verify(header.slice(7), secret, { algorithms: [\"HS256\"] });",
+      "    if (!payload || typeof payload !== \"object\" || typeof payload.sub !== \"string\") return res.status(401).json({ error: \"Invalid token.\" });",
+      "    res.locals.auth = { id: payload.sub, role: payload.role };",
+      "    next();",
+      "  } catch { res.status(401).json({ error: \"Invalid or expired token.\" }); }",
+      "}",
+      "",
+      "function requireRole(role) {",
+      "  return (req, res, next) => res.locals.auth?.role === role",
+      "    ? next()",
+      "    : res.status(res.locals.auth ? 403 : 401).json({ error: \"Insufficient permissions.\" });",
+      "}",
+      "",
+      "module.exports = { requireAuth, requireRole };"
+    ],
+    "description": "Validate short-lived HS256 bearer tokens and enforce a role"
+  },
+  "Mongoose model": {
+    "prefix": [
+      "nd-mongoose-model",
+      "njs-mongoose-model",
+      "node-mongoose-model"
+    ],
+    "body": [
+      "const mongoose = require(\"mongoose\");",
+      "",
+      "const ${1:Item}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true, trim: true, maxlength: 120 },",
+      "  description: { type: String, default: \"\", maxlength: 2000 },",
+      "  status: { type: String, enum: [\"active\", \"archived\"], default: \"active\" },",
+      "  ownerId: { type: mongoose.Schema.Types.ObjectId, ref: \"User\", required: true }",
+      "}, { timestamps: true });",
+      "",
+      "module.exports = { ${1:Item}Model: mongoose.models.${1:Item} || mongoose.model(\"${1:Item}\", ${1:Item}Schema) };"
+    ],
+    "description": "Create a validated Mongoose model with ownership and timestamps"
+  },
+  "MySQL pool": {
+    "prefix": [
+      "nd-mysql-pool",
+      "njs-mysql-pool",
+      "node-mysql-pool"
+    ],
+    "body": [
+      "const mysql = require(\"mysql2/promise\");",
+      "const url = new URL(process.env.DATABASE_URL);",
+      "const pool = mysql.createPool({",
+      "  host: url.hostname,",
+      "  port: Number(url.port || 3306),",
+      "  user: decodeURIComponent(url.username),",
+      "  password: decodeURIComponent(url.password),",
+      "  database: url.pathname.slice(1),",
+      "  waitForConnections: true,",
+      "  connectionLimit: 10",
+      "});",
+      "",
+      "module.exports = { pool };"
+    ],
+    "description": "Create a bounded mysql2 promise pool from DATABASE_URL"
+  },
+  "PostgreSQL pool": {
+    "prefix": [
+      "nd-pg-pool",
+      "njs-pg-pool",
+      "node-pg-pool"
+    ],
+    "body": [
+      "const { Pool } = require(\"pg\");",
+      "const pool = new Pool({ connectionString: process.env.DATABASE_URL });",
+      "pool.on(\"error\", (error) => console.error(\"Unexpected PostgreSQL pool error.\", error));",
+      "",
+      "module.exports = { pool };"
+    ],
+    "description": "Create a PostgreSQL connection pool"
+  },
+  "Async Express handler": {
+    "prefix": [
+      "nd-async-handler",
+      "njs-async-handler",
+      "node-async-handler"
+    ],
+    "body": [
+      "function asyncHandler(handler) {",
+      "  return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);",
+      "}",
+      "",
+      "module.exports = { asyncHandler };"
+    ],
+    "description": "Forward rejected async route handlers to Express error middleware"
+  },
+  "Express GET endpoint": {
+    "prefix": [
+      "nd-express-get",
+      "njs-express-get",
+      "express-get"
+    ],
+    "body": [
+      "const express = require(\"express\");",
+      "const service = require(\"${1:../services}/${2:items}.service\");",
+      "const router = express.Router();",
+      "router.get(\"/${3:resource}\", async (req, res, next) => {",
+      "  try {",
+      "    const result = await service.${4:findAll}();",
+      "    res.json({ data: result });",
+      "  } catch (error) {",
+      "    next(error);",
+      "  }",
+      "});",
+      "",
+      "module.exports = router;"
+    ],
+    "description": "Add an async Express GET endpoint with error forwarding"
+  },
+  "TypeORM MySQL entity schema": {
+    "prefix": [
+      "nd-typeorm-mysql",
+      "njs-typeorm-mysql-entity",
+      "typeorm-mysql-entity"
+    ],
+    "body": [
+      "const { EntitySchema } = require(\"typeorm\");",
+      "",
+      "const ${1:Item} = new EntitySchema({",
+      "  name: \"${1:Item}\",",
+      "  tableName: \"${2:items}\",",
+      "  columns: {",
+      "    id: { type: \"char\", length: 36, primary: true },",
+      "    name: { type: \"varchar\", length: 120 },",
+      "    createdAt: { name: \"created_at\", type: \"timestamp\", createDate: true },",
+      "    updatedAt: { name: \"updated_at\", type: \"timestamp\", updateDate: true }",
+      "  }",
+      "});",
+      "",
+      "module.exports = { ${1:Item} };"
+    ],
+    "description": "Create a MySQL-compatible TypeORM EntitySchema"
+  },
+  "Mongoose 1-to-1 Referenced Relationship": {
+    "prefix": [
+      "nd-m-1to1-ref",
+      "m-rel-1to1-ref"
+    ],
+    "body": [
+      "// --- ${1:User} Schema ---",
+      "const ${1:User}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true },",
+      "  email: { type: String, required: true, unique: true },",
+      "  profile: {",
+      "    type: mongoose.Schema.Types.ObjectId,",
+      "    ref: \"${2:Profile}\",",
+      "    unique: true",
+      "  }",
+      "}, { timestamps: true });",
+      "",
+      "// --- ${2:Profile} Schema ---",
+      "const ${2:Profile}Schema = new mongoose.Schema({",
+      "  user: {",
+      "    type: mongoose.Schema.Types.ObjectId,",
+      "    ref: \"${1:User}\",",
+      "    required: true,",
+      "    unique: true",
+      "  },",
+      "  bio: { type: String, default: \"\" },",
+      "  avatar: { type: String, default: \"\" }",
+      "}, { timestamps: true });"
+    ],
+    "description": "Mongoose One-to-One referenced relationship between two models with unique constraints"
+  },
+  "Mongoose 1-to-1 Embedded Subdocument": {
+    "prefix": [
+      "nd-m-1to1-embed",
+      "m-rel-1to1-embed"
+    ],
+    "body": [
+      "const ${1:Address}Schema = new mongoose.Schema({",
+      "  street: { type: String, required: true },",
+      "  city: { type: String, required: true },",
+      "  country: { type: String, required: true },",
+      "  postalCode: { type: String, required: true }",
+      "}, { _id: false });",
+      "",
+      "const ${2:User}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true },",
+      "  address: { type: ${1:Address}Schema, required: true }",
+      "}, { timestamps: true });"
+    ],
+    "description": "Mongoose One-to-One embedded subdocument (single nested document)"
+  },
+  "Mongoose 1-to-Many Child Referencing": {
+    "prefix": [
+      "nd-m-1tomany-child",
+      "m-rel-1tomany-child"
+    ],
+    "body": [
+      "// Parent model holds array of Child ObjectIds (best for small arrays < 1000 items)",
+      "const ${1:User}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true },",
+      "  ${2:posts}: [{",
+      "    type: mongoose.Schema.Types.ObjectId,",
+      "    ref: \"${3:Post}\"",
+      "  }]",
+      "}, { timestamps: true });"
+    ],
+    "description": "Mongoose One-to-Many relationship with child referencing in parent document"
+  },
+  "Mongoose 1-to-Many Parent Referencing": {
+    "prefix": [
+      "nd-m-1tomany-parent",
+      "m-rel-1tomany-parent"
+    ],
+    "body": [
+      "// Child model holds reference to Parent (best for unbound 1-to-many / millions of rows)",
+      "const ${1:Post}Schema = new mongoose.Schema({",
+      "  title: { type: String, required: true, trim: true },",
+      "  content: { type: String, required: true },",
+      "  ${2:authorId}: {",
+      "    type: mongoose.Schema.Types.ObjectId,",
+      "    ref: \"${3:User}\",",
+      "    required: true,",
+      "    index: true",
+      "  }",
+      "}, { timestamps: true });"
+    ],
+    "description": "Mongoose One-to-Many relationship with parent referencing on child document"
+  },
+  "Mongoose 1-to-Many Embedded Subdocuments": {
+    "prefix": [
+      "nd-m-1tomany-embed",
+      "m-rel-1tomany-embed"
+    ],
+    "body": [
+      "const ${1:Comment}Schema = new mongoose.Schema({",
+      "  author: { type: String, required: true },",
+      "  text: { type: String, required: true },",
+      "  createdAt: { type: Date, default: Date.now }",
+      "});",
+      "",
+      "const ${2:Post}Schema = new mongoose.Schema({",
+      "  title: { type: String, required: true },",
+      "  comments: [${1:Comment}Schema]",
+      "}, { timestamps: true });"
+    ],
+    "description": "Mongoose One-to-Many embedded subdocument array"
+  },
+  "Mongoose Many-to-Many Relationship": {
+    "prefix": [
+      "nd-m-manytomany",
+      "m-rel-manytomany"
+    ],
+    "body": [
+      "// --- ${1:User} Schema ---",
+      "const ${1:User}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true },",
+      "  ${2:roles}: [{",
+      "    type: mongoose.Schema.Types.ObjectId,",
+      "    ref: \"${3:Role}\"",
+      "  }]",
+      "}, { timestamps: true });",
+      "",
+      "// --- ${3:Role} Schema ---",
+      "const ${3:Role}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true, unique: true },",
+      "  ${4:users}: [{",
+      "    type: mongoose.Schema.Types.ObjectId,",
+      "    ref: \"${1:User}\"",
+      "  }]",
+      "}, { timestamps: true });"
+    ],
+    "description": "Mongoose Many-to-Many bidirectional relationship"
+  },
+  "Mongoose Virtual Populate": {
+    "prefix": [
+      "nd-m-virtual",
+      "m-virtual-populate"
+    ],
+    "body": [
+      "const ${1:User}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true },",
+      "  email: { type: String, required: true }",
+      "}, {",
+      "  timestamps: true,",
+      "  toJSON: { virtuals: true },",
+      "  toObject: { virtuals: true }",
+      "});",
+      "",
+      "// Virtual populate: connects parent _id with child authorId",
+      "${1:User}Schema.virtual(\"${2:posts}\", {",
+      "  ref: \"${3:Post}\",",
+      "  localField: \"_id\",",
+      "  foreignField: \"${4:authorId}\"",
+      "});"
+    ],
+    "description": "Mongoose Virtual Populate for lightweight 1-to-Many relationships without storing array of IDs"
+  },
+  "Mongoose Discriminator Polymorphic Model": {
+    "prefix": [
+      "nd-m-discriminator",
+      "m-polymorphic-discriminator"
+    ],
+    "body": [
+      "const baseOptions = {",
+      "  discriminatorKey: \"itemType\",",
+      "  collection: \"${1:items}\",",
+      "  timestamps: true",
+      "};",
+      "",
+      "const Base${2:Item}Schema = new mongoose.Schema({",
+      "  title: { type: String, required: true },",
+      "  price: { type: Number, required: true }",
+      "}, baseOptions);",
+      "",
+      "const Base${2:Item} = mongoose.model(\"Base${2:Item}\", Base${2:Item}Schema);",
+      "",
+      "// Discriminator 1: Book",
+      "const Book = Base${2:Item}.discriminator(\"Book\", new mongoose.Schema({",
+      "  author: { type: String, required: true },",
+      "  pages: { type: Number, required: true }",
+      "}));",
+      "",
+      "// Discriminator 2: Electronics",
+      "const Electronics = Base${2:Item}.discriminator(\"Electronics\", new mongoose.Schema({",
+      "  warrantyMonths: { type: Number, required: true },",
+      "  brand: { type: String, required: true }",
+      "}));"
+    ],
+    "description": "Mongoose schema inheritance and polymorphic relationships using discriminators"
+  },
+  "Mongoose ACID Multi-Document Transaction": {
+    "prefix": [
+      "nd-m-tx",
+      "m-transaction"
+    ],
+    "body": [
+      "const session = await mongoose.startSession();",
+      "session.startTransaction();",
+      "try {",
+      "  // Perform atomic operations with { session }",
+      "  const ${1:user} = await ${2:UserModel}.findByIdAndUpdate(",
+      "    ${3:userId},",
+      "    { \\$inc: { balance: -${4:amount} } },",
+      "    { session, new: true }",
+      "  );",
+      "  if (!${1:user} || ${1:user}.balance < 0) {",
+      "    throw new Error(\"Insufficient funds\");",
+      "  }",
+      "",
+      "  await ${5:OrderModel}.create([",
+      "    { userId: ${3:userId}, amount: ${4:amount}, status: \"paid\" }",
+      "  ], { session });",
+      "",
+      "  await session.commitTransaction();",
+      "} catch (error) {",
+      "  await session.abortTransaction();",
+      "  throw error;",
+      "} finally {",
+      "  session.endSession();",
+      "}"
+    ],
+    "description": "Mongoose multi-document ACID transaction with commit and abort error handling"
+  },
+  "Mongoose Deep Query Populate": {
+    "prefix": [
+      "nd-m-populate",
+      "m-populate-query"
+    ],
+    "body": [
+      "const ${1:result} = await ${2:PostModel}.find({ status: \"published\" })",
+      "  .populate({",
+      "    path: \"${3:authorId}\",",
+      "    select: \"name email avatar\",",
+      "    populate: { path: \"profile\", select: \"bio website\" }",
+      "  })",
+      "  .populate({",
+      "    path: \"${4:comments}\",",
+      "    options: { limit: 10, sort: { createdAt: -1 } }",
+      "  })",
+      "  .lean()",
+      "  .exec();"
+    ],
+    "description": "Mongoose nested query population with projection and limit"
+  },
+  "Prisma 1-to-1 Relationship": {
+    "prefix": [
+      "nd-prisma-1to1",
+      "prisma-rel-1to1"
+    ],
+    "body": [
+      "model ${1:User} {",
+      "  id        String   @id @default(uuid())",
+      "  email     String   @unique",
+      "  profile   ${2:Profile}?",
+      "  createdAt DateTime @default(now())",
+      "}",
+      "",
+      "model ${2:Profile} {",
+      "  id     String @id @default(uuid())",
+      "  bio    String? @db.Text",
+      "  avatar String?",
+      "  userId String @unique",
+      "  user   ${1:User}   @relation(fields: [userId], references: [id], onDelete: Cascade)",
+      "}"
+    ],
+    "description": "Prisma One-to-One relationship with unique foreign key constraint and cascade delete"
+  },
+  "Prisma 1-to-Many Relationship": {
+    "prefix": [
+      "nd-prisma-1tomany",
+      "prisma-rel-1tomany"
+    ],
+    "body": [
+      "model ${1:User} {",
+      "  id        String   @id @default(uuid())",
+      "  email     String   @unique",
+      "  ${2:posts}     ${3:Post}[]",
+      "  createdAt DateTime @default(now())",
+      "}",
+      "",
+      "model ${3:Post} {",
+      "  id        String   @id @default(uuid())",
+      "  title     String   @db.VarChar(200)",
+      "  content   String   @db.Text",
+      "  authorId  String",
+      "  author    ${1:User}     @relation(fields: [authorId], references: [id], onDelete: Cascade)",
+      "  createdAt DateTime @default(now())",
+      "",
+      "  @@index([authorId])",
+      "}"
+    ],
+    "description": "Prisma One-to-Many relationship with index and cascade delete"
+  },
+  "Prisma Implicit Many-to-Many Relationship": {
+    "prefix": [
+      "nd-prisma-manytomany",
+      "prisma-rel-manytomany-implicit"
+    ],
+    "body": [
+      "model ${1:Post} {",
+      "  id         String     @id @default(uuid())",
+      "  title      String",
+      "  ${2:categories} ${3:Category}[]",
+      "}",
+      "",
+      "model ${3:Category} {",
+      "  id    String @id @default(uuid())",
+      "  name  String @unique",
+      "  ${4:posts} ${1:Post}[]",
+      "}"
+    ],
+    "description": "Prisma Implicit Many-to-Many relationship with automatic join table"
+  },
+  "Prisma Explicit Many-to-Many Join Table": {
+    "prefix": [
+      "nd-prisma-join",
+      "prisma-rel-manytomany-explicit"
+    ],
+    "body": [
+      "model ${1:Post} {",
+      "  id         String             @id @default(uuid())",
+      "  title      String",
+      "  categories ${2:CategoriesOnPosts}[]",
+      "}",
+      "",
+      "model ${3:Category} {",
+      "  id    String             @id @default(uuid())",
+      "  name  String             @unique",
+      "  posts ${2:CategoriesOnPosts}[]",
+      "}",
+      "",
+      "model ${2:CategoriesOnPosts} {",
+      "  postId     String",
+      "  categoryId String",
+      "  post       ${1:Post}     @relation(fields: [postId], references: [id], onDelete: Cascade)",
+      "  category   ${3:Category} @relation(fields: [categoryId], references: [id], onDelete: Cascade)",
+      "  assignedAt DateTime @default(now())",
+      "  assignedBy String?",
+      "",
+      "  @@id([postId, categoryId])",
+      "}"
+    ],
+    "description": "Prisma Explicit Many-to-Many relationship with composite primary key and extra metadata columns"
+  },
+  "Prisma Self-Referencing Recursive Relationship": {
+    "prefix": [
+      "nd-prisma-self",
+      "prisma-rel-self"
+    ],
+    "body": [
+      "model ${1:Employee} {",
+      "  id           String      @id @default(uuid())",
+      "  name         String",
+      "  managerId    String?",
+      "  manager      ${1:Employee}?   @relation(\"ManagementChain\", fields: [managerId], references: [id])",
+      "  subordinates ${1:Employee}[]  @relation(\"ManagementChain\")",
+      "}"
+    ],
+    "description": "Prisma self-referencing relationship for hierarchical trees (e.g. manager and subordinates)"
+  },
+  "TypeORM 1-to-1 Relationship": {
+    "prefix": [
+      "nd-typeorm-1to1",
+      "typeorm-rel-1to1"
+    ],
+    "body": [
+      "// Owning side: holds the foreign key and @JoinColumn",
+      "@Entity()",
+      "export class ${1:User} {",
+      "  @PrimaryGeneratedColumn(\"uuid\")",
+      "  id!: string;",
+      "",
+      "  @OneToOne(() => ${2:Profile}, (profile) => profile.user, { cascade: true, onDelete: \"CASCADE\" })",
+      "  @JoinColumn()",
+      "  profile!: ${2:Profile};",
+      "}",
+      "",
+      "// Inverse side",
+      "@Entity()",
+      "export class ${2:Profile} {",
+      "  @PrimaryGeneratedColumn(\"uuid\")",
+      "  id!: string;",
+      "",
+      "  @OneToOne(() => ${1:User}, (user) => user.profile)",
+      "  user!: ${1:User};",
+      "}"
+    ],
+    "description": "TypeORM One-to-One bidirectional relationship with @JoinColumn and cascade delete"
+  },
+  "TypeORM 1-to-Many Relationship": {
+    "prefix": [
+      "nd-typeorm-1tomany",
+      "typeorm-rel-1tomany"
+    ],
+    "body": [
+      "// One side (Parent)",
+      "@Entity()",
+      "export class ${1:User} {",
+      "  @PrimaryGeneratedColumn(\"uuid\")",
+      "  id!: string;",
+      "",
+      "  @OneToMany(() => ${2:Post}, (post) => post.user, { cascade: true })",
+      "  ${3:posts}!: ${2:Post}[];",
+      "}",
+      "",
+      "// Many side (Child)",
+      "@Entity()",
+      "export class ${2:Post} {",
+      "  @PrimaryGeneratedColumn(\"uuid\")",
+      "  id!: string;",
+      "",
+      "  @ManyToOne(() => ${1:User}, (user) => user.${3:posts}, { onDelete: \"CASCADE\" })",
+      "  @JoinColumn({ name: \"userId\" })",
+      "  user!: ${1:User};",
+      "}"
+    ],
+    "description": "TypeORM One-to-Many / Many-to-One relationship with @OneToMany and @ManyToOne"
+  },
+  "TypeORM Many-to-Many Relationship": {
+    "prefix": [
+      "nd-typeorm-manytomany",
+      "typeorm-rel-manytomany"
+    ],
+    "body": [
+      "@Entity()",
+      "export class ${1:Post} {",
+      "  @PrimaryGeneratedColumn(\"uuid\")",
+      "  id!: string;",
+      "",
+      "  @ManyToMany(() => ${2:Tag}, (tag) => tag.posts, { cascade: true })",
+      "  @JoinTable({",
+      "    name: \"${3:post_tags}\",",
+      "    joinColumn: { name: \"postId\", referencedColumnName: \"id\" },",
+      "    inverseJoinColumn: { name: \"tagId\", referencedColumnName: \"id\" }",
+      "  })",
+      "  ${4:tags}!: ${2:Tag}[];",
+      "}",
+      "",
+      "@Entity()",
+      "export class ${2:Tag} {",
+      "  @PrimaryGeneratedColumn(\"uuid\")",
+      "  id!: string;",
+      "",
+      "  @ManyToMany(() => ${1:Post}, (post) => post.${4:tags})",
+      "  posts!: ${1:Post}[];",
+      "}"
+    ],
+    "description": "TypeORM Many-to-Many relationship with @JoinTable configuration"
+  },
+  "Sequelize 1-to-1 Relationship": {
+    "prefix": [
+      "nd-seq-1to1",
+      "sequelize-rel-1to1"
+    ],
+    "body": [
+      "// ${1:User} has one ${2:Profile}",
+      "${1:User}.hasOne(${2:Profile}, {",
+      "  foreignKey: \"userId\",",
+      "  as: \"profile\",",
+      "  onDelete: \"CASCADE\"",
+      "});",
+      "${2:Profile}.belongsTo(${1:User}, {",
+      "  foreignKey: \"userId\",",
+      "  as: \"user\"",
+      "});"
+    ],
+    "description": "Sequelize One-to-One association with hasOne and belongsTo"
+  },
+  "Sequelize 1-to-Many Relationship": {
+    "prefix": [
+      "nd-seq-1tomany",
+      "sequelize-rel-1tomany"
+    ],
+    "body": [
+      "// ${1:User} has many ${2:Post}s",
+      "${1:User}.hasMany(${2:Post}, {",
+      "  foreignKey: \"authorId\",",
+      "  as: \"${3:posts}\",",
+      "  onDelete: \"CASCADE\"",
+      "});",
+      "${2:Post}.belongsTo(${1:User}, {",
+      "  foreignKey: \"authorId\",",
+      "  as: \"author\"",
+      "});"
+    ],
+    "description": "Sequelize One-to-Many association with hasMany and belongsTo"
+  },
+  "Sequelize Many-to-Many Relationship": {
+    "prefix": [
+      "nd-seq-manytomany",
+      "sequelize-rel-manytomany"
+    ],
+    "body": [
+      "// ${1:User} <-> ${2:Role} Many-to-Many via join table",
+      "${1:User}.belongsToMany(${2:Role}, {",
+      "  through: \"${3:UserRoles}\",",
+      "  foreignKey: \"userId\",",
+      "  otherKey: \"roleId\",",
+      "  as: \"${4:roles}\"",
+      "});",
+      "${2:Role}.belongsToMany(${1:User}, {",
+      "  through: \"${3:UserRoles}\",",
+      "  foreignKey: \"roleId\",",
+      "  otherKey: \"userId\",",
+      "  as: \"${5:users}\"",
+      "});"
+    ],
+    "description": "Sequelize Many-to-Many association using belongsToMany and through table"
+  },
+  "Multer Disk Storage Setup": {
+    "prefix": [
+      "nd-upload-disk",
+      "upload-multer-disk"
+    ],
+    "body": [
+      "const multer = require(\"multer\");",
+      "const path = require(\"node:path\");",
+      "const fs = require(\"node:fs\");",
+      "const { randomUUID } = require(\"node:crypto\");",
+      "",
+      "const uploadDir = path.resolve(process.env.UPLOAD_DIR || \"uploads\");",
+      "if (!fs.existsSync(uploadDir)) {",
+      "  fs.mkdirSync(uploadDir, { recursive: true });",
+      "}",
+      "",
+      "const storage = multer.diskStorage({",
+      "  destination(req, file, cb) {",
+      "    cb(null, uploadDir);",
+      "  },",
+      "  filename(req, file, cb) {",
+      "    const ext = path.extname(file.originalname).toLowerCase();",
+      "    cb(null, `\\${Date.now()}-\\${randomUUID()}\\${ext}`);",
+      "  }",
+      "});",
+      "",
+      "const fileFilter = (req, file, cb) => {",
+      "  const allowedTypes = /jpeg|jpg|png|webp|gif|pdf/;",
+      "  const ext = path.extname(file.originalname).toLowerCase().slice(1);",
+      "  const mimeMatches = allowedTypes.test(file.mimetype);",
+      "  const extMatches = allowedTypes.test(ext);",
+      "  if (mimeMatches && extMatches) {",
+      "    cb(null, true);",
+      "  } else {",
+      "    cb(new Error(\"Invalid file type. Only images and PDFs are allowed.\"));",
+      "  }",
+      "};",
+      "",
+      "const upload = multer({",
+      "  storage,",
+      "  fileFilter,",
+      "  limits: {",
+      "    fileSize: ${1:5} * 1024 * 1024 // ${1:5} MB max",
+      "  }",
+      "});",
+      "",
+      "module.exports = { upload };"
+    ],
+    "description": "Multer Disk Storage setup with UUID unique filenames, MIME whitelist, and size bounds"
+  },
+  "Multer Memory Storage Setup": {
+    "prefix": [
+      "nd-upload-memory",
+      "upload-multer-memory"
+    ],
+    "body": [
+      "const multer = require(\"multer\");",
+      "",
+      "// Stores uploaded file as a Buffer in memory (req.file.buffer)",
+      "const storage = multer.memoryStorage();",
+      "",
+      "const uploadMemory = multer({",
+      "  storage,",
+      "  limits: {",
+      "    fileSize: ${1:10} * 1024 * 1024 // ${1:10} MB",
+      "  }",
+      "});",
+      "",
+      "module.exports = { uploadMemory };"
+    ],
+    "description": "Multer Memory Storage for buffer handling, sharp resizing, or direct cloud streaming"
+  },
+  "Express Single File Upload Route": {
+    "prefix": [
+      "nd-upload-single",
+      "upload-route-single"
+    ],
+    "body": [
+      "router.post(\"/upload\", upload.single(\"${1:file}\"), async (req, res, next) => {",
+      "  try {",
+      "    if (!req.file) {",
+      "      return res.status(400).json({ error: \"Please provide a file to upload.\" });",
+      "    }",
+      "    res.status(201).json({",
+      "      success: true,",
+      "      message: \"File uploaded successfully.\",",
+      "      file: {",
+      "        filename: req.file.filename,",
+      "        originalName: req.file.originalname,",
+      "        mimeType: req.file.mimetype,",
+      "        size: req.file.size,",
+      "        path: req.file.path",
+      "      }",
+      "    });",
+      "  } catch (error) {",
+      "    next(error);",
+      "  }",
+      "});"
+    ],
+    "description": "Express route handler for single file upload with validation and metadata response"
+  },
+  "Express Multiple Files Upload Route": {
+    "prefix": [
+      "nd-upload-multi",
+      "upload-route-multiple"
+    ],
+    "body": [
+      "router.post(\"/upload-multiple\", upload.array(\"${1:files}\", ${2:5}), async (req, res, next) => {",
+      "  try {",
+      "    const files = req.files;",
+      "    if (!files || !files.length) {",
+      "      return res.status(400).json({ error: \"No files were uploaded.\" });",
+      "    }",
+      "    const results = files.map((f) => ({",
+      "      filename: f.filename,",
+      "      originalName: f.originalname,",
+      "      size: f.size,",
+      "      mimeType: f.mimetype",
+      "    }));",
+      "    res.status(201).json({",
+      "      success: true,",
+      "      uploadedCount: files.length,",
+      "      files: results",
+      "    });",
+      "  } catch (error) {",
+      "    next(error);",
+      "  }",
+      "});"
+    ],
+    "description": "Express route handler for multiple files upload (upload.array)"
+  },
+  "AWS S3 v3 File Upload Helper": {
+    "prefix": [
+      "nd-upload-s3",
+      "upload-s3"
+    ],
+    "body": [
+      "const { S3Client, PutObjectCommand } = require(\"@aws-sdk/client-s3\");",
+      "const { randomUUID } = require(\"node:crypto\");",
+      "const path = require(\"node:path\");",
+      "",
+      "const s3 = new S3Client({",
+      "  region: process.env.AWS_REGION || \"us-east-1\",",
+      "  credentials: {",
+      "    accessKeyId: process.env.AWS_ACCESS_KEY_ID,",
+      "    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY",
+      "  }",
+      "});",
+      "",
+      "async function uploadToS3(fileBuffer, originalName, mimeType, folder = \"uploads\") {",
+      "  const bucket = process.env.AWS_S3_BUCKET;",
+      "  const ext = path.extname(originalName);",
+      "  const key = `\\${folder}/\\${randomUUID()}\\${ext}`;",
+      "",
+      "  const command = new PutObjectCommand({",
+      "    Bucket: bucket,",
+      "    Key: key,",
+      "    Body: fileBuffer,",
+      "    ContentType: mimeType",
+      "  });",
+      "",
+      "  await s3.send(command);",
+      "  return {",
+      "    url: `https://\\${bucket}.s3.\\${process.env.AWS_REGION || \"us-east-1\"}.amazonaws.com/\\${key}`,",
+      "    key,",
+      "    bucket",
+      "  };",
+      "}",
+      "",
+      "module.exports = { uploadToS3 };"
+    ],
+    "description": "AWS SDK v3 S3 file upload using PutObjectCommand"
+  },
+  "Cloudinary Stream Upload Helper": {
+    "prefix": [
+      "nd-upload-cloudinary",
+      "upload-cloudinary"
+    ],
+    "body": [
+      "const cloudinary = require(\"cloudinary\").v2;",
+      "const streamifier = require(\"streamifier\");",
+      "",
+      "cloudinary.config({",
+      "  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,",
+      "  api_key: process.env.CLOUDINARY_API_KEY,",
+      "  api_secret: process.env.CLOUDINARY_API_SECRET",
+      "});",
+      "",
+      "function uploadFromBuffer(fileBuffer, folder = \"${1:uploads}\") {",
+      "  return new Promise((resolve, reject) => {",
+      "    const stream = cloudinary.uploader.upload_stream(",
+      "      { folder, resource_type: \"auto\" },",
+      "      (error, result) => {",
+      "        if (error) return reject(error);",
+      "        resolve(result);",
+      "      }",
+      "    );",
+      "    streamifier.createReadStream(fileBuffer).pipe(stream);",
+      "  });",
+      "}",
+      "",
+      "module.exports = { uploadFromBuffer };"
+    ],
+    "description": "Upload image or file buffer to Cloudinary using upload_stream"
+  },
+  "Redis Connection Client (ioredis)": {
+    "prefix": [
+      "nd-redis-connect",
+      "redis-connect"
+    ],
+    "body": [
+      "const Redis = require(\"ioredis\");",
+      "",
+      "const redis = new Redis(process.env.REDIS_URL || \"redis://127.0.0.1:6379\", {",
+      "  lazyConnect: true,",
+      "  maxRetriesPerRequest: 3,",
+      "  retryStrategy(times) {",
+      "    const delay = Math.min(times * 100, 3000);",
+      "    return delay;",
+      "  }",
+      "});",
+      "",
+      "redis.on(\"connect\", () => console.log(\"✔ Redis connected.\"));",
+      "redis.on(\"ready\", () => console.log(\"✔ Redis ready to accept commands.\"));",
+      "redis.on(\"error\", (err) => console.error(\"✖ Redis connection error:\", err.message));",
+      "redis.on(\"close\", () => console.log(\"Redis connection closed.\"));",
+      "",
+      "async function connectRedis() {",
+      "  if (redis.status === \"wait\") {",
+      "    await redis.connect();",
+      "  }",
+      "}",
+      "",
+      "async function healthCheckRedis() {",
+      "  const pong = await redis.ping();",
+      "  return pong === \"PONG\";",
+      "}",
+      "",
+      "async function closeRedis() {",
+      "  if (redis.status !== \"end\") {",
+      "    await redis.quit();",
+      "  }",
+      "}",
+      "",
+      "module.exports = { redis, connectRedis, healthCheckRedis, closeRedis };"
+    ],
+    "description": "Production-ready Redis connection using ioredis with reconnect strategy, event listeners, and graceful shutdown"
+  },
+  "Redis Idempotency Middleware": {
+    "prefix": [
+      "nd-redis-idempotency",
+      "redis-idempotency"
+    ],
+    "body": [
+      "const { redis } = require(\"${1:../config/redis}\");",
+      "",
+      "/**",
+      " * Express Idempotency Middleware using Redis atomic SET NX EX",
+      " */",
+      "function idempotency(options = {}) {",
+      "  const ttl = options.ttlSeconds || 86400; // 24 hours",
+      "  const header = (options.headerName || \"idempotency-key\").toLowerCase();",
+      "",
+      "  return async (req, res, next) => {",
+      "    if (![\"POST\", \"PUT\", \"PATCH\", \"DELETE\"].includes(req.method)) {",
+      "      return next();",
+      "    }",
+      "",
+      "    const key = req.headers[header];",
+      "    if (!key || typeof key !== \"string\" || !key.trim()) {",
+      "      if (options.required) {",
+      "        return res.status(400).json({ error: `\\${header} header is required for this action.` });",
+      "      }",
+      "      return next();",
+      "    }",
+      "",
+      "    const redisKey = `idempotency:\\${key.trim()}`;",
+      "",
+      "    try {",
+      "      // Atomic acquisition of lock",
+      "      const acquired = await redis.set(redisKey, JSON.stringify({ state: \"in-progress\" }), \"EX\", ttl, \"NX\");",
+      "",
+      "      if (!acquired) {",
+      "        const cachedRaw = await redis.get(redisKey);",
+      "        if (cachedRaw) {",
+      "          const cached = JSON.parse(cachedRaw);",
+      "          if (cached.state === \"in-progress\") {",
+      "            return res.status(409).json({",
+      "              error: \"A request with this idempotency key is currently processing. Please wait.\"",
+      "            });",
+      "          }",
+      "          if (cached.state === \"completed\") {",
+      "            res.set(\"X-Cache-Lookup\", \"HIT-IDEMPOTENT\");",
+      "            return res.status(cached.statusCode).json(cached.body);",
+      "          }",
+      "        }",
+      "      }",
+      "",
+      "      // Intercept json response to cache on completion",
+      "      const originalJson = res.json.bind(res);",
+      "      res.json = (body) => {",
+      "        if (res.statusCode >= 200 && res.statusCode < 300) {",
+      "          redis.set(",
+      "            redisKey,",
+      "            JSON.stringify({ state: \"completed\", statusCode: res.statusCode, body }),",
+      "            \"EX\",",
+      "            ttl",
+      "          ).catch(console.error);",
+      "        } else {",
+      "          redis.del(redisKey).catch(console.error);",
+      "        }",
+      "        return originalJson(body);",
+      "      };",
+      "",
+      "      next();",
+      "    } catch (err) {",
+      "      console.error(\"Idempotency error:\", err);",
+      "      next();",
+      "    }",
+      "  };",
+      "}",
+      "",
+      "module.exports = { idempotency };"
+    ],
+    "description": "Express idempotency middleware using Redis SET NX EX to prevent duplicate payment/order submissions"
+  },
+  "Redis Sliding Window Rate Limiter": {
+    "prefix": [
+      "nd-redis-ratelimit",
+      "redis-rate-limiter"
+    ],
+    "body": [
+      "const { redis } = require(\"${1:../config/redis}\");",
+      "",
+      "/**",
+      " * Sliding window Rate Limiter using Redis sorted sets (ZSET)",
+      " */",
+      "function rateLimiter(options = {}) {",
+      "  const windowSeconds = options.windowSeconds || 60;",
+      "  const maxRequests = options.maxRequests || 100;",
+      "  const getKey = options.keyGenerator || ((req) => req.ip || \"global\");",
+      "",
+      "  return async (req, res, next) => {",
+      "    try {",
+      "      const clientKey = getKey(req);",
+      "      const redisKey = `ratelimit:\\${clientKey}`;",
+      "      const now = Date.now();",
+      "      const windowStart = now - windowSeconds * 1000;",
+      "",
+      "      const multi = redis.multi();",
+      "      multi.zremrangebyscore(redisKey, 0, windowStart);",
+      "      multi.zadd(redisKey, now, `\\${now}-\\${Math.random()}`);",
+      "      multi.zcard(redisKey);",
+      "      multi.expire(redisKey, windowSeconds);",
+      "",
+      "      const results = await multi.exec();",
+      "      const currentCount = (results && results[2] && results[2][1]) || 1;",
+      "      const remaining = Math.max(0, maxRequests - currentCount);",
+      "",
+      "      res.setHeader(\"X-RateLimit-Limit\", maxRequests);",
+      "      res.setHeader(\"X-RateLimit-Remaining\", remaining);",
+      "      res.setHeader(\"X-RateLimit-Reset\", Math.ceil((now + windowSeconds * 1000) / 1000));",
+      "",
+      "      if (currentCount > maxRequests) {",
+      "        res.setHeader(\"Retry-After\", windowSeconds);",
+      "        return res.status(429).json({",
+      "          error: \"Too many requests. Please slow down.\",",
+      "          retryAfter: windowSeconds",
+      "        });",
+      "      }",
+      "",
+      "      next();",
+      "    } catch (err) {",
+      "      console.error(\"Rate limiter error:\", err);",
+      "      next(); // Fail open on Redis error",
+      "    }",
+      "  };",
+      "}",
+      "",
+      "module.exports = { rateLimiter };"
+    ],
+    "description": "Sliding window rate limiter using Redis sorted sets with standard X-RateLimit headers and 429 response"
+  },
+  "Redis Cache Helper Functions": {
+    "prefix": [
+      "nd-redis-cache",
+      "redis-cache-helper"
+    ],
+    "body": [
+      "const { redis } = require(\"${1:../config/redis}\");",
+      "",
+      "/**",
+      " * Cache-aside wrapper: returns cached value or calls fetcher and caches result",
+      " */",
+      "async function getOrSet(key, ttlSeconds, fetcherFn) {",
+      "  const cached = await redis.get(key);",
+      "  if (cached) {",
+      "    try {",
+      "      return JSON.parse(cached);",
+      "    } catch {",
+      "      return cached;",
+      "    }",
+      "  }",
+      "",
+      "  const fresh = await fetcherFn();",
+      "  if (fresh !== undefined && fresh !== null) {",
+      "    const serialized = typeof fresh === \"string\" ? fresh : JSON.stringify(fresh);",
+      "    await redis.set(key, serialized, \"EX\", ttlSeconds);",
+      "  }",
+      "  return fresh;",
+      "}",
+      "",
+      "/**",
+      " * Non-blocking key invalidation using SCAN",
+      " */",
+      "async function delByPattern(pattern) {",
+      "  let cursor = \"0\";",
+      "  let deleted = 0;",
+      "  do {",
+      "    const [nextCursor, keys] = await redis.scan(cursor, \"MATCH\", pattern, \"COUNT\", 100);",
+      "    cursor = nextCursor;",
+      "    if (keys.length > 0) {",
+      "      await redis.del(...keys);",
+      "      deleted += keys.length;",
+      "    }",
+      "  } while (cursor !== \"0\");",
+      "  return deleted;",
+      "}",
+      "",
+      "module.exports = { getOrSet, delByPattern };"
+    ],
+    "description": "Redis Cache helper with getOrSet (cache-aside pattern) and non-blocking pattern deletion using SCAN"
+  },
+  "Redis Pub/Sub Subscriber and Publisher": {
+    "prefix": [
+      "nd-redis-pubsub",
+      "redis-pubsub"
+    ],
+    "body": [
+      "const { redis } = require(\"${1:../config/redis}\");",
+      "const subscriber = redis.duplicate();",
+      "",
+      "async function publishEvent(channel, message) {",
+      "  const payload = typeof message === \"string\" ? message : JSON.stringify(message);",
+      "  await redis.publish(channel, payload);",
+      "}",
+      "",
+      "async function subscribeToChannel(channel, handler) {",
+      "  await subscriber.subscribe(channel);",
+      "  subscriber.on(\"message\", (ch, message) => {",
+      "    if (ch === channel) {",
+      "      try {",
+      "        handler(JSON.parse(message));",
+      "      } catch {",
+      "        handler(message);",
+      "      }",
+      "    }",
+      "  });",
+      "}",
+      "",
+      "module.exports = { publishEvent, subscribeToChannel };"
+    ],
+    "description": "Redis Pub/Sub publisher and subscriber helper functions"
+  },
+  "Generate Express Controller": {
+    "prefix": [
+      "gen-controller",
+      "njs-gen-controller"
+    ],
+    "body": [
+      "/**",
+      " * ${1:Resource} Controller",
+      " */",
+      "async function list${1:Resource}(req, res, next) {",
+      "  try {",
+      "    const page = Math.max(1, Number(req.query.page) || 1);",
+      "    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));",
+      "    res.status(200).json({ success: true, data: [], pagination: { page, limit, total: 0 } });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "async function get${1:Resource}ById(req, res, next) {",
+      "  try {",
+      "    const { id } = req.params;",
+      "    res.status(200).json({ success: true, data: { id } });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "async function create${1:Resource}(req, res, next) {",
+      "  try {",
+      "    res.status(201).json({ success: true, data: req.body });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "async function update${1:Resource}(req, res, next) {",
+      "  try {",
+      "    const { id } = req.params;",
+      "    res.status(200).json({ success: true, data: { id, ...req.body } });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "async function delete${1:Resource}(req, res, next) {",
+      "  try {",
+      "    const { id } = req.params;",
+      "    res.status(200).json({ success: true, data: { id } });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "module.exports = {",
+      "  list${1:Resource},",
+      "  get${1:Resource}ById,",
+      "  create${1:Resource},",
+      "  update${1:Resource},",
+      "  delete${1:Resource}",
+      "};"
+    ],
+    "description": "Generate Express async CRUD Controller"
+  },
+  "Generate Express Route with Controller": {
+    "prefix": [
+      "gen-route",
+      "njs-gen-route"
+    ],
+    "body": [
+      "const express = require(\"express\");",
+      "const controller = require(\"${1:../controllers}/${2:resource}.controller\");",
+      "",
+      "const router = express.Router();",
+      "",
+      "router.get(\"/\", controller.list${3:Resource});",
+      "router.get(\"/:id\", controller.get${3:Resource}ById);",
+      "router.post(\"/\", controller.create${3:Resource});",
+      "router.put(\"/:id\", controller.update${3:Resource});",
+      "router.delete(\"/:id\", controller.delete${3:Resource});",
+      "",
+      "module.exports = router;"
+    ],
+    "description": "Generate Express Router bound to CRUD controller methods"
+  },
+  "Generate Express Middleware": {
+    "prefix": [
+      "nd-mw",
+      "gen-middleware"
+    ],
+    "body": [
+      "/**",
+      " * ${1:Custom} Middleware",
+      " */",
+      "function ${2:custom}Middleware(options = {}) {",
+      "  return (req, res, next) => {",
+      "    try {",
+      "      // Add custom logic here",
+      "      next();",
+      "    } catch (error) {",
+      "      next(error);",
+      "    }",
+      "  };",
+      "}",
+      "",
+      "module.exports = { ${2:custom}Middleware };"
+    ],
+    "description": "Generate Express Middleware factory function"
+  },
+  "Generate Mongoose Model with Relationships": {
+    "prefix": [
+      "nd-model-mongoose",
+      "gen-model-mongoose"
+    ],
+    "body": [
+      "const mongoose = require(\"mongoose\");",
+      "",
+      "const ${1:Resource}Schema = new mongoose.Schema({",
+      "  title: { type: String, required: true, trim: true, maxlength: 150 },",
+      "  description: { type: String, default: \"\" },",
+      "  status: { type: String, enum: [\"active\", \"inactive\"], default: \"active\" },",
+      "  userId: { type: mongoose.Schema.Types.ObjectId, ref: \"User\", required: true, index: true }",
+      "}, { timestamps: true });",
+      "",
+      "const ${1:Resource} = mongoose.models.${1:Resource} || mongoose.model(\"${1:Resource}\", ${1:Resource}Schema);",
+      "",
+      "module.exports = { ${1:Resource} };"
+    ],
+    "description": "Generate Mongoose Schema and Model with timestamps and indexes"
+  },
+  "Express Route Auto-Register Pattern": {
+    "prefix": [
+      "nd-auto-register",
+      "gen-auto-register"
+    ],
+    "body": [
+      "const fs = require(\"node:fs\");",
+      "const path = require(\"node:path\");",
+      "",
+      "function autoRegisterRoutes(app, routesDir = path.join(__dirname, \"routes\")) {",
+      "  if (!fs.existsSync(routesDir)) return;",
+      "  fs.readdirSync(routesDir).forEach((file) => {",
+      "    if (file.endsWith(\".routes.js\") || file.endsWith(\".routes.ts\")) {",
+      "      const routeName = file.replace(/\\.routes\\.(js|ts)$/, \"\");",
+      "      const router = require(path.join(routesDir, file));",
+      "      const mountPath = `/api/\\${routeName}`;",
+      "      app.use(mountPath, router.default || router);",
+      "      console.log(`[Auto-Register] Mounted \\${mountPath}`);",
+      "    }",
+      "  });",
+      "}"
+    ],
+    "description": "Auto-register all router files dynamically into an Express app"
+  },
+  "Generate Express CRUD Controller": {
+    "prefix": [
+      "nd-ctl-crud",
+      "gen-controller"
+    ],
+    "body": [
+      "/**",
+      " * ${1:Resource} Controller (CRUD with Full Pagination)",
+      " */",
+      "async function list${1:Resource}(req, res, next) {",
+      "  try {",
+      "    const page = Math.max(1, Number.parseInt(String(req.query.page ?? \"1\"), 10) || 1);",
+      "    const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit ?? \"20\"), 10) || 20));",
+      "    const skip = (page - 1) * limit;",
+      "    const sortBy = typeof req.query.sortBy === \"string\" ? req.query.sortBy : \"createdAt\";",
+      "    const order = req.query.order === \"asc\" ? \"asc\" : \"desc\";",
+      "    const search = typeof req.query.q === \"string\" ? req.query.q.trim() : \"\";",
+      "",
+      "    // Query items and total count",
+      "    const [items, total] = await Promise.all([",
+      "      ${1:Resource}.find(search ? { title: new RegExp(search, \"i\") } : {})",
+      "        .sort({ [sortBy]: order === \"asc\" ? 1 : -1 })",
+      "        .skip(skip)",
+      "        .limit(limit)",
+      "        .lean(),",
+      "      ${1:Resource}.countDocuments(search ? { title: new RegExp(search, \"i\") } : {})",
+      "    ]);",
+      "",
+      "    const totalPages = Math.ceil(total / limit) || 1;",
+      "    const hasPrevPage = page > 1;",
+      "    const hasNextPage = page < totalPages;",
+      "    const prevPage = hasPrevPage ? page - 1 : null;",
+      "    const nextPage = hasNextPage ? page + 1 : null;",
+      "    const hasMore = skip + items.length < total;",
+      "    const startIndex = total === 0 ? 0 : skip + 1;",
+      "    const endIndex = Math.min(skip + items.length, total);",
+      "",
+      "    res.status(200).json({",
+      "      success: true,",
+      "      data: items,",
+      "      pagination: { page, limit, total, totalPages, hasPrevPage, hasNextPage, prevPage, nextPage, hasMore, startIndex, endIndex }",
+      "    });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "async function get${1:Resource}ById(req, res, next) {",
+      "  try {",
+      "    const { id } = req.params;",
+      "    const item = await ${1:Resource}.findById(id);",
+      "    if (!item) return res.status(404).json({ error: \"${1:Resource} not found\" });",
+      "    res.status(200).json({ success: true, data: item });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "async function create${1:Resource}(req, res, next) {",
+      "  try {",
+      "    const item = await ${1:Resource}.create(req.body);",
+      "    res.status(201).json({ success: true, message: \"${1:Resource} created successfully\", data: item });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "async function update${1:Resource}(req, res, next) {",
+      "  try {",
+      "    const { id } = req.params;",
+      "    const item = await ${1:Resource}.findByIdAndUpdate(id, req.body, { new: true, runValidators: true });",
+      "    if (!item) return res.status(404).json({ error: \"${1:Resource} not found\" });",
+      "    res.status(200).json({ success: true, message: \"${1:Resource} updated successfully\", data: item });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "async function delete${1:Resource}(req, res, next) {",
+      "  try {",
+      "    const { id } = req.params;",
+      "    const item = await ${1:Resource}.findByIdAndDelete(id);",
+      "    if (!item) return res.status(404).json({ error: \"${1:Resource} not found\" });",
+      "    res.status(200).json({ success: true, message: \"${1:Resource} deleted successfully\", data: { id } });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "module.exports = { list${1:Resource}, get${1:Resource}ById, create${1:Resource}, update${1:Resource}, delete${1:Resource} };"
+    ],
+    "description": "Generate Express async CRUD Controller with full pagination metadata"
+  },
+  "Generate Express Flat Controller": {
+    "prefix": [
+      "nd-ctl-flat",
+      "gen-controller-flat"
+    ],
+    "body": [
+      "/**",
+      " * ${1:Resource} Controller (Flat starter)",
+      " */",
+      "async function get${1:Resource}(req, res, next) {",
+      "  try {",
+      "    res.status(200).json({ success: true, message: \"${1:Resource} handler executed successfully\" });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "async function process${1:Resource}(req, res, next) {",
+      "  try {",
+      "    const payload = req.body;",
+      "    res.status(200).json({ success: true, message: \"${1:Resource} processed successfully\", data: payload });",
+      "  } catch (error) { next(error); }",
+      "}",
+      "",
+      "module.exports = { get${1:Resource}, process${1:Resource} };"
+    ],
+    "description": "Generate Express Flat Controller with custom action methods"
+  },
+  "Generate Express Route with Controller Mapping": {
+    "prefix": [
+      "nd-route-crud",
+      "gen-route"
+    ],
+    "body": [
+      "const express = require(\"express\");",
+      "const controller = require(\"${1:../controllers}/${2:resource}.controller\");",
+      "",
+      "const router = express.Router();",
+      "",
+      "router.get(\"/\", controller.list${3:Resource});",
+      "router.get(\"/:id\", controller.get${3:Resource}ById);",
+      "router.post(\"/\", controller.create${3:Resource});",
+      "router.put(\"/:id\", controller.update${3:Resource});",
+      "router.delete(\"/:id\", controller.delete${3:Resource});",
+      "",
+      "module.exports = router;"
+    ],
+    "description": "Generate Express Router bound to CRUD controller actions"
+  },
+  "Generate Standalone Express Router": {
+    "prefix": [
+      "nd-route",
+      "router-standalone"
+    ],
+    "body": [
+      "const express = require(\"express\");",
+      "const router = express.Router();",
+      "",
+      "router.get(\"/\", (req, res) => {",
+      "  res.json({ success: true, message: \"${1:Resource} root endpoint\" });",
+      "});",
+      "",
+      "router.post(\"/\", (req, res) => {",
+      "  res.status(201).json({ success: true, data: req.body });",
+      "});",
+      "",
+      "module.exports = router;"
+    ],
+    "description": "Generate a standalone Express router with inline handlers"
+  },
+  "Generate Input Validation Middleware": {
+    "prefix": [
+      "nd-mw-validate",
+      "validation-middleware"
+    ],
+    "body": [
+      "function validate${1:Resource}Input(req, res, next) {",
+      "  const body = req.body;",
+      "  if (!body || typeof body !== \"object\" || Array.isArray(body)) {",
+      "    return res.status(400).json({ error: \"Request body must be a JSON object.\" });",
+      "  }",
+      "  if (typeof body.${2:title} !== \"string\" || !body.${2:title}.trim()) {",
+      "    return res.status(400).json({ error: \"Field '${2:title}' is required.\" });",
+      "  }",
+      "  next();",
+      "}",
+      "",
+      "module.exports = { validate${1:Resource}Input };"
+    ],
+    "description": "Generate Express Request Body Input Validation middleware"
+  },
+  "Swagger OpenAPI Setup & Mount": {
+    "prefix": [
+      "nd-swagger-setup",
+      "swagger-config"
+    ],
+    "body": [
+      "const swaggerUi = require(\"swagger-ui-express\");",
+      "const swaggerJsdoc = require(\"swagger-jsdoc\");",
+      "",
+      "const swaggerOptions = {",
+      "  definition: {",
+      "    openapi: \"3.0.0\",",
+      "    info: {",
+      "      title: \"${1:Node.js REST API}\",",
+      "      version: \"1.0.0\",",
+      "      description: \"API documentation powered by Swagger & OpenAPI 3.0\"",
+      "    },",
+      "    servers: [{ url: \"http://localhost:3000\" }]",
+      "  },",
+      "  apis: [\"./src/routes/**/*.js\", \"./src/controllers/**/*.js\"]",
+      "};",
+      "",
+      "const swaggerSpec = swaggerJsdoc(swaggerOptions);",
+      "",
+      "function setupSwagger(app) {",
+      "  app.use(\"/api-docs\", swaggerUi.serve, swaggerUi.setup(swaggerSpec));",
+      "  app.get(\"/docs.json\", (_req, res) => res.json(swaggerSpec));",
+      "}",
+      "",
+      "module.exports = { setupSwagger, swaggerSpec };"
+    ],
+    "description": "Swagger UI Express and swagger-jsdoc setup"
+  },
+  "Swagger OpenAPI Endpoint JSDoc Block": {
+    "prefix": [
+      "nd-swagger-doc",
+      "openapi-doc"
+    ],
+    "body": [
+      "/**",
+      " * @openapi",
+      " * /api/${1:resources}:",
+      " *   get:",
+      " *     summary: List ${1:resources} with pagination",
+      " *     tags: [${2:Resource}]",
+      " *     parameters:",
+      " *       - in: query",
+      " *         name: page",
+      " *         schema: { type: integer, default: 1 }",
+      " *       - in: query",
+      " *         name: limit",
+      " *         schema: { type: integer, default: 20 }",
+      " *     responses:",
+      " *       200:",
+      " *         description: Paginated list response",
+      " */"
+    ],
+    "description": "Swagger/OpenAPI 3.0 JSDoc annotation block for route documentation"
+  },
+  "Full Rich Pagination Helper": {
+    "prefix": [
+      "nd-page-full",
+      "pagination-full"
+    ],
+    "body": [
+      "// Extract pagination & sorting parameters with safe boundaries",
+      "const page = Math.max(1, Number.parseInt(String(req.query.page ?? \"1\"), 10) || 1);",
+      "const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit ?? \"20\"), 10) || 20));",
+      "const skip = (page - 1) * limit;",
+      "const sortBy = typeof req.query.sortBy === \"string\" ? req.query.sortBy : \"createdAt\";",
+      "const order = req.query.order === \"asc\" ? \"asc\" : \"desc\";",
+      "const search = typeof req.query.q === \"string\" ? req.query.q.trim() : \"\";",
+      "",
+      "// Selective ORM/ODM execution (e.g. Mongoose, Prisma, TypeORM, Sequelize)",
+      "const [items, total] = await Promise.all([",
+      "  ${1:Model}.find(${2:search ? { title: new RegExp(search, \"i\") } : {}})",
+      "    .sort({ [sortBy]: order === \"asc\" ? 1 : -1 })",
+      "    .skip(skip)",
+      "    .limit(limit)",
+      "    .lean(),",
+      "  ${1:Model}.countDocuments(${2:search ? { title: new RegExp(search, \"i\") } : {}})",
+      "]);",
+      "",
+      "// Complete pagination metadata calculation",
+      "const totalPages = Math.ceil(total / limit) || 1;",
+      "const hasPrevPage = page > 1;",
+      "const hasNextPage = page < totalPages;",
+      "const prevPage = hasPrevPage ? page - 1 : null;",
+      "const nextPage = hasNextPage ? page + 1 : null;",
+      "const hasMore = skip + items.length < total;",
+      "const startIndex = total === 0 ? 0 : skip + 1;",
+      "const endIndex = Math.min(skip + items.length, total);",
+      "",
+      "res.status(200).json({",
+      "  success: true,",
+      "  data: items,",
+      "  pagination: {",
+      "    page,",
+      "    limit,",
+      "    total,",
+      "    totalPages,",
+      "    hasPrevPage,",
+      "    hasNextPage,",
+      "    prevPage,",
+      "    nextPage,",
+      "    hasMore,",
+      "    startIndex,",
+      "    endIndex",
+      "  }",
+      "});"
+    ],
+    "description": "Full-featured pagination with prevPage, nextPage, hasMore, startIndex, endIndex, and selective ORM queries"
+  },
+  "Standard Normal Listing Query": {
+    "prefix": [
+      "nd-page-list",
+      "normal-list-query"
+    ],
+    "body": [
+      "// Normal listing query with search and sorting",
+      "const search = typeof req.query.q === \"string\" ? req.query.q.trim() : \"\";",
+      "const sortBy = typeof req.query.sortBy === \"string\" ? req.query.sortBy : \"createdAt\";",
+      "const order = req.query.order === \"asc\" ? \"asc\" : \"desc\";",
+      "",
+      "const filter = {};",
+      "if (search) {",
+      "  filter.\\$or = [",
+      "    { name: new RegExp(search, \"i\") },",
+      "    { description: new RegExp(search, \"i\") }",
+      "  ];",
+      "}",
+      "",
+      "const items = await ${1:Model}.find(filter)",
+      "  .sort({ [sortBy]: order === \"asc\" ? 1 : -1 })",
+      "  .limit(50)",
+      "  .lean();",
+      "",
+      "res.status(200).json({",
+      "  success: true,",
+      "  count: items.length,",
+      "  data: items",
+      "});"
+    ],
+    "description": "Standard list endpoint query with search filtering, sorting, and limit"
+  }
+}

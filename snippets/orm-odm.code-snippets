@@ -1,0 +1,511 @@
+{
+  "Mongoose 1-to-1 Referenced Relationship": {
+    "prefix": [
+      "nd-m-1to1-ref",
+      "m-rel-1to1-ref"
+    ],
+    "body": [
+      "// --- ${1:User} Schema ---",
+      "const ${1:User}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true },",
+      "  email: { type: String, required: true, unique: true },",
+      "  profile: {",
+      "    type: mongoose.Schema.Types.ObjectId,",
+      "    ref: \"${2:Profile}\",",
+      "    unique: true",
+      "  }",
+      "}, { timestamps: true });",
+      "",
+      "// --- ${2:Profile} Schema ---",
+      "const ${2:Profile}Schema = new mongoose.Schema({",
+      "  user: {",
+      "    type: mongoose.Schema.Types.ObjectId,",
+      "    ref: \"${1:User}\",",
+      "    required: true,",
+      "    unique: true",
+      "  },",
+      "  bio: { type: String, default: \"\" },",
+      "  avatar: { type: String, default: \"\" }",
+      "}, { timestamps: true });"
+    ],
+    "description": "Mongoose One-to-One referenced relationship between two models with unique constraints"
+  },
+  "Mongoose 1-to-1 Embedded Subdocument": {
+    "prefix": [
+      "nd-m-1to1-embed",
+      "m-rel-1to1-embed"
+    ],
+    "body": [
+      "const ${1:Address}Schema = new mongoose.Schema({",
+      "  street: { type: String, required: true },",
+      "  city: { type: String, required: true },",
+      "  country: { type: String, required: true },",
+      "  postalCode: { type: String, required: true }",
+      "}, { _id: false });",
+      "",
+      "const ${2:User}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true },",
+      "  address: { type: ${1:Address}Schema, required: true }",
+      "}, { timestamps: true });"
+    ],
+    "description": "Mongoose One-to-One embedded subdocument (single nested document)"
+  },
+  "Mongoose 1-to-Many Child Referencing": {
+    "prefix": [
+      "nd-m-1tomany-child",
+      "m-rel-1tomany-child"
+    ],
+    "body": [
+      "// Parent model holds array of Child ObjectIds (best for small arrays < 1000 items)",
+      "const ${1:User}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true },",
+      "  ${2:posts}: [{",
+      "    type: mongoose.Schema.Types.ObjectId,",
+      "    ref: \"${3:Post}\"",
+      "  }]",
+      "}, { timestamps: true });"
+    ],
+    "description": "Mongoose One-to-Many relationship with child referencing in parent document"
+  },
+  "Mongoose 1-to-Many Parent Referencing": {
+    "prefix": [
+      "nd-m-1tomany-parent",
+      "m-rel-1tomany-parent"
+    ],
+    "body": [
+      "// Child model holds reference to Parent (best for unbound 1-to-many / millions of rows)",
+      "const ${1:Post}Schema = new mongoose.Schema({",
+      "  title: { type: String, required: true, trim: true },",
+      "  content: { type: String, required: true },",
+      "  ${2:authorId}: {",
+      "    type: mongoose.Schema.Types.ObjectId,",
+      "    ref: \"${3:User}\",",
+      "    required: true,",
+      "    index: true",
+      "  }",
+      "}, { timestamps: true });"
+    ],
+    "description": "Mongoose One-to-Many relationship with parent referencing on child document"
+  },
+  "Mongoose 1-to-Many Embedded Subdocuments": {
+    "prefix": [
+      "nd-m-1tomany-embed",
+      "m-rel-1tomany-embed"
+    ],
+    "body": [
+      "const ${1:Comment}Schema = new mongoose.Schema({",
+      "  author: { type: String, required: true },",
+      "  text: { type: String, required: true },",
+      "  createdAt: { type: Date, default: Date.now }",
+      "});",
+      "",
+      "const ${2:Post}Schema = new mongoose.Schema({",
+      "  title: { type: String, required: true },",
+      "  comments: [${1:Comment}Schema]",
+      "}, { timestamps: true });"
+    ],
+    "description": "Mongoose One-to-Many embedded subdocument array"
+  },
+  "Mongoose Many-to-Many Relationship": {
+    "prefix": [
+      "nd-m-manytomany",
+      "m-rel-manytomany"
+    ],
+    "body": [
+      "// --- ${1:User} Schema ---",
+      "const ${1:User}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true },",
+      "  ${2:roles}: [{",
+      "    type: mongoose.Schema.Types.ObjectId,",
+      "    ref: \"${3:Role}\"",
+      "  }]",
+      "}, { timestamps: true });",
+      "",
+      "// --- ${3:Role} Schema ---",
+      "const ${3:Role}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true, unique: true },",
+      "  ${4:users}: [{",
+      "    type: mongoose.Schema.Types.ObjectId,",
+      "    ref: \"${1:User}\"",
+      "  }]",
+      "}, { timestamps: true });"
+    ],
+    "description": "Mongoose Many-to-Many bidirectional relationship"
+  },
+  "Mongoose Virtual Populate": {
+    "prefix": [
+      "nd-m-virtual",
+      "m-virtual-populate"
+    ],
+    "body": [
+      "const ${1:User}Schema = new mongoose.Schema({",
+      "  name: { type: String, required: true },",
+      "  email: { type: String, required: true }",
+      "}, {",
+      "  timestamps: true,",
+      "  toJSON: { virtuals: true },",
+      "  toObject: { virtuals: true }",
+      "});",
+      "",
+      "// Virtual populate: connects parent _id with child authorId",
+      "${1:User}Schema.virtual(\"${2:posts}\", {",
+      "  ref: \"${3:Post}\",",
+      "  localField: \"_id\",",
+      "  foreignField: \"${4:authorId}\"",
+      "});"
+    ],
+    "description": "Mongoose Virtual Populate for lightweight 1-to-Many relationships without storing array of IDs"
+  },
+  "Mongoose Discriminator Polymorphic Model": {
+    "prefix": [
+      "nd-m-discriminator",
+      "m-polymorphic-discriminator"
+    ],
+    "body": [
+      "const baseOptions = {",
+      "  discriminatorKey: \"itemType\",",
+      "  collection: \"${1:items}\",",
+      "  timestamps: true",
+      "};",
+      "",
+      "const Base${2:Item}Schema = new mongoose.Schema({",
+      "  title: { type: String, required: true },",
+      "  price: { type: Number, required: true }",
+      "}, baseOptions);",
+      "",
+      "const Base${2:Item} = mongoose.model(\"Base${2:Item}\", Base${2:Item}Schema);",
+      "",
+      "// Discriminator 1: Book",
+      "const Book = Base${2:Item}.discriminator(\"Book\", new mongoose.Schema({",
+      "  author: { type: String, required: true },",
+      "  pages: { type: Number, required: true }",
+      "}));",
+      "",
+      "// Discriminator 2: Electronics",
+      "const Electronics = Base${2:Item}.discriminator(\"Electronics\", new mongoose.Schema({",
+      "  warrantyMonths: { type: Number, required: true },",
+      "  brand: { type: String, required: true }",
+      "}));"
+    ],
+    "description": "Mongoose schema inheritance and polymorphic relationships using discriminators"
+  },
+  "Mongoose ACID Multi-Document Transaction": {
+    "prefix": [
+      "nd-m-tx",
+      "m-transaction"
+    ],
+    "body": [
+      "const session = await mongoose.startSession();",
+      "session.startTransaction();",
+      "try {",
+      "  // Perform atomic operations with { session }",
+      "  const ${1:user} = await ${2:UserModel}.findByIdAndUpdate(",
+      "    ${3:userId},",
+      "    { \\$inc: { balance: -${4:amount} } },",
+      "    { session, new: true }",
+      "  );",
+      "  if (!${1:user} || ${1:user}.balance < 0) {",
+      "    throw new Error(\"Insufficient funds\");",
+      "  }",
+      "",
+      "  await ${5:OrderModel}.create([",
+      "    { userId: ${3:userId}, amount: ${4:amount}, status: \"paid\" }",
+      "  ], { session });",
+      "",
+      "  await session.commitTransaction();",
+      "} catch (error) {",
+      "  await session.abortTransaction();",
+      "  throw error;",
+      "} finally {",
+      "  session.endSession();",
+      "}"
+    ],
+    "description": "Mongoose multi-document ACID transaction with commit and abort error handling"
+  },
+  "Mongoose Deep Query Populate": {
+    "prefix": [
+      "nd-m-populate",
+      "m-populate-query"
+    ],
+    "body": [
+      "const ${1:result} = await ${2:PostModel}.find({ status: \"published\" })",
+      "  .populate({",
+      "    path: \"${3:authorId}\",",
+      "    select: \"name email avatar\",",
+      "    populate: { path: \"profile\", select: \"bio website\" }",
+      "  })",
+      "  .populate({",
+      "    path: \"${4:comments}\",",
+      "    options: { limit: 10, sort: { createdAt: -1 } }",
+      "  })",
+      "  .lean()",
+      "  .exec();"
+    ],
+    "description": "Mongoose nested query population with projection and limit"
+  },
+  "Prisma 1-to-1 Relationship": {
+    "prefix": [
+      "nd-prisma-1to1",
+      "prisma-rel-1to1"
+    ],
+    "body": [
+      "model ${1:User} {",
+      "  id        String   @id @default(uuid())",
+      "  email     String   @unique",
+      "  profile   ${2:Profile}?",
+      "  createdAt DateTime @default(now())",
+      "}",
+      "",
+      "model ${2:Profile} {",
+      "  id     String @id @default(uuid())",
+      "  bio    String? @db.Text",
+      "  avatar String?",
+      "  userId String @unique",
+      "  user   ${1:User}   @relation(fields: [userId], references: [id], onDelete: Cascade)",
+      "}"
+    ],
+    "description": "Prisma One-to-One relationship with unique foreign key constraint and cascade delete"
+  },
+  "Prisma 1-to-Many Relationship": {
+    "prefix": [
+      "nd-prisma-1tomany",
+      "prisma-rel-1tomany"
+    ],
+    "body": [
+      "model ${1:User} {",
+      "  id        String   @id @default(uuid())",
+      "  email     String   @unique",
+      "  ${2:posts}     ${3:Post}[]",
+      "  createdAt DateTime @default(now())",
+      "}",
+      "",
+      "model ${3:Post} {",
+      "  id        String   @id @default(uuid())",
+      "  title     String   @db.VarChar(200)",
+      "  content   String   @db.Text",
+      "  authorId  String",
+      "  author    ${1:User}     @relation(fields: [authorId], references: [id], onDelete: Cascade)",
+      "  createdAt DateTime @default(now())",
+      "",
+      "  @@index([authorId])",
+      "}"
+    ],
+    "description": "Prisma One-to-Many relationship with index and cascade delete"
+  },
+  "Prisma Implicit Many-to-Many Relationship": {
+    "prefix": [
+      "nd-prisma-manytomany",
+      "prisma-rel-manytomany-implicit"
+    ],
+    "body": [
+      "model ${1:Post} {",
+      "  id         String     @id @default(uuid())",
+      "  title      String",
+      "  ${2:categories} ${3:Category}[]",
+      "}",
+      "",
+      "model ${3:Category} {",
+      "  id    String @id @default(uuid())",
+      "  name  String @unique",
+      "  ${4:posts} ${1:Post}[]",
+      "}"
+    ],
+    "description": "Prisma Implicit Many-to-Many relationship with automatic join table"
+  },
+  "Prisma Explicit Many-to-Many Join Table": {
+    "prefix": [
+      "nd-prisma-join",
+      "prisma-rel-manytomany-explicit"
+    ],
+    "body": [
+      "model ${1:Post} {",
+      "  id         String             @id @default(uuid())",
+      "  title      String",
+      "  categories ${2:CategoriesOnPosts}[]",
+      "}",
+      "",
+      "model ${3:Category} {",
+      "  id    String             @id @default(uuid())",
+      "  name  String             @unique",
+      "  posts ${2:CategoriesOnPosts}[]",
+      "}",
+      "",
+      "model ${2:CategoriesOnPosts} {",
+      "  postId     String",
+      "  categoryId String",
+      "  post       ${1:Post}     @relation(fields: [postId], references: [id], onDelete: Cascade)",
+      "  category   ${3:Category} @relation(fields: [categoryId], references: [id], onDelete: Cascade)",
+      "  assignedAt DateTime @default(now())",
+      "  assignedBy String?",
+      "",
+      "  @@id([postId, categoryId])",
+      "}"
+    ],
+    "description": "Prisma Explicit Many-to-Many relationship with composite primary key and extra metadata columns"
+  },
+  "Prisma Self-Referencing Recursive Relationship": {
+    "prefix": [
+      "nd-prisma-self",
+      "prisma-rel-self"
+    ],
+    "body": [
+      "model ${1:Employee} {",
+      "  id           String      @id @default(uuid())",
+      "  name         String",
+      "  managerId    String?",
+      "  manager      ${1:Employee}?   @relation(\"ManagementChain\", fields: [managerId], references: [id])",
+      "  subordinates ${1:Employee}[]  @relation(\"ManagementChain\")",
+      "}"
+    ],
+    "description": "Prisma self-referencing relationship for hierarchical trees (e.g. manager and subordinates)"
+  },
+  "TypeORM 1-to-1 Relationship": {
+    "prefix": [
+      "nd-typeorm-1to1",
+      "typeorm-rel-1to1"
+    ],
+    "body": [
+      "// Owning side: holds the foreign key and @JoinColumn",
+      "@Entity()",
+      "export class ${1:User} {",
+      "  @PrimaryGeneratedColumn(\"uuid\")",
+      "  id!: string;",
+      "",
+      "  @OneToOne(() => ${2:Profile}, (profile) => profile.user, { cascade: true, onDelete: \"CASCADE\" })",
+      "  @JoinColumn()",
+      "  profile!: ${2:Profile};",
+      "}",
+      "",
+      "// Inverse side",
+      "@Entity()",
+      "export class ${2:Profile} {",
+      "  @PrimaryGeneratedColumn(\"uuid\")",
+      "  id!: string;",
+      "",
+      "  @OneToOne(() => ${1:User}, (user) => user.profile)",
+      "  user!: ${1:User};",
+      "}"
+    ],
+    "description": "TypeORM One-to-One bidirectional relationship with @JoinColumn and cascade delete"
+  },
+  "TypeORM 1-to-Many Relationship": {
+    "prefix": [
+      "nd-typeorm-1tomany",
+      "typeorm-rel-1tomany"
+    ],
+    "body": [
+      "// One side (Parent)",
+      "@Entity()",
+      "export class ${1:User} {",
+      "  @PrimaryGeneratedColumn(\"uuid\")",
+      "  id!: string;",
+      "",
+      "  @OneToMany(() => ${2:Post}, (post) => post.user, { cascade: true })",
+      "  ${3:posts}!: ${2:Post}[];",
+      "}",
+      "",
+      "// Many side (Child)",
+      "@Entity()",
+      "export class ${2:Post} {",
+      "  @PrimaryGeneratedColumn(\"uuid\")",
+      "  id!: string;",
+      "",
+      "  @ManyToOne(() => ${1:User}, (user) => user.${3:posts}, { onDelete: \"CASCADE\" })",
+      "  @JoinColumn({ name: \"userId\" })",
+      "  user!: ${1:User};",
+      "}"
+    ],
+    "description": "TypeORM One-to-Many / Many-to-One relationship with @OneToMany and @ManyToOne"
+  },
+  "TypeORM Many-to-Many Relationship": {
+    "prefix": [
+      "nd-typeorm-manytomany",
+      "typeorm-rel-manytomany"
+    ],
+    "body": [
+      "@Entity()",
+      "export class ${1:Post} {",
+      "  @PrimaryGeneratedColumn(\"uuid\")",
+      "  id!: string;",
+      "",
+      "  @ManyToMany(() => ${2:Tag}, (tag) => tag.posts, { cascade: true })",
+      "  @JoinTable({",
+      "    name: \"${3:post_tags}\",",
+      "    joinColumn: { name: \"postId\", referencedColumnName: \"id\" },",
+      "    inverseJoinColumn: { name: \"tagId\", referencedColumnName: \"id\" }",
+      "  })",
+      "  ${4:tags}!: ${2:Tag}[];",
+      "}",
+      "",
+      "@Entity()",
+      "export class ${2:Tag} {",
+      "  @PrimaryGeneratedColumn(\"uuid\")",
+      "  id!: string;",
+      "",
+      "  @ManyToMany(() => ${1:Post}, (post) => post.${4:tags})",
+      "  posts!: ${1:Post}[];",
+      "}"
+    ],
+    "description": "TypeORM Many-to-Many relationship with @JoinTable configuration"
+  },
+  "Sequelize 1-to-1 Relationship": {
+    "prefix": [
+      "nd-seq-1to1",
+      "sequelize-rel-1to1"
+    ],
+    "body": [
+      "// ${1:User} has one ${2:Profile}",
+      "${1:User}.hasOne(${2:Profile}, {",
+      "  foreignKey: \"userId\",",
+      "  as: \"profile\",",
+      "  onDelete: \"CASCADE\"",
+      "});",
+      "${2:Profile}.belongsTo(${1:User}, {",
+      "  foreignKey: \"userId\",",
+      "  as: \"user\"",
+      "});"
+    ],
+    "description": "Sequelize One-to-One association with hasOne and belongsTo"
+  },
+  "Sequelize 1-to-Many Relationship": {
+    "prefix": [
+      "nd-seq-1tomany",
+      "sequelize-rel-1tomany"
+    ],
+    "body": [
+      "// ${1:User} has many ${2:Post}s",
+      "${1:User}.hasMany(${2:Post}, {",
+      "  foreignKey: \"authorId\",",
+      "  as: \"${3:posts}\",",
+      "  onDelete: \"CASCADE\"",
+      "});",
+      "${2:Post}.belongsTo(${1:User}, {",
+      "  foreignKey: \"authorId\",",
+      "  as: \"author\"",
+      "});"
+    ],
+    "description": "Sequelize One-to-Many association with hasMany and belongsTo"
+  },
+  "Sequelize Many-to-Many Relationship": {
+    "prefix": [
+      "nd-seq-manytomany",
+      "sequelize-rel-manytomany"
+    ],
+    "body": [
+      "// ${1:User} <-> ${2:Role} Many-to-Many via join table",
+      "${1:User}.belongsToMany(${2:Role}, {",
+      "  through: \"${3:UserRoles}\",",
+      "  foreignKey: \"userId\",",
+      "  otherKey: \"roleId\",",
+      "  as: \"${4:roles}\"",
+      "});",
+      "${2:Role}.belongsToMany(${1:User}, {",
+      "  through: \"${3:UserRoles}\",",
+      "  foreignKey: \"roleId\",",
+      "  otherKey: \"userId\",",
+      "  as: \"${5:users}\"",
+      "});"
+    ],
+    "description": "Sequelize Many-to-Many association using belongsToMany and through table"
+  }
+}

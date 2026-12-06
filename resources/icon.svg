@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Node.js inspired hexagon with code / server symbols -->
+  <polygon points="12 2 21 7.2 21 16.8 12 22 3 16.8 3 7.2 12 2" />
+  <polyline points="7.5 10 10 12 7.5 14" />
+  <line x1="12" y1="14" x2="16.5" y2="14" />
+</svg>
+

@@ -1,0 +1,49 @@
+{
+  "Node Express controller": {
+    "prefix": [
+      "nd-controller",
+      "nfc-controller",
+      "node-controller"
+    ],
+    "body": [
+      "import { Request, Response } from \"express\";",
+      "",
+      "export function ${1:handler}(req: Request, res: Response): void {",
+      "  res.status(${2:200}).json({ ${3:message}: \"${4:ok}\" });",
+      "}"
+    ],
+    "description": "Create a typed Express controller handler"
+  },
+  "Node Express route": {
+    "prefix": [
+      "nd-route",
+      "nfc-route",
+      "node-route"
+    ],
+    "body": [
+      "import { Router } from \"express\";",
+      "import { ${1:handler} } from \"${2:../controllers}/${3:resource}.controller\";",
+      "",
+      "const router = Router();",
+      "router.${4:get}(\"/${5:}\", ${1:handler});",
+      "",
+      "export default router;"
+    ],
+    "description": "Create an Express router module"
+  },
+  "Node service": {
+    "prefix": [
+      "nd-service",
+      "nfc-service",
+      "node-service"
+    ],
+    "body": [
+      "export class ${1:Resource}Service {",
+      "  async ${2:findAll}(): Promise<${3:unknown}[]> {",
+      "    return [];",
+      "  }",
+      "}"
+    ],
+    "description": "Create a starter service class"
+  }
+}
