@@ -23,7 +23,7 @@
       "email": "kailash.shaw17@gmail.com"
     }
   ],
-  "icon": "icon/image.png",
+  "icon": "extension/icon/image.png",
   "keywords": [
     "Node.js",
     "Node.js Snippets",
