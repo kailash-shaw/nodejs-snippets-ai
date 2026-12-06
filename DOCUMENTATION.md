@@ -1,6 +1,6 @@
 # Complete User Guide & Documentation: Node.js Snippets & AI
 
-Welcome to the comprehensive user guide for **Node.js Snippets & AI (v0.2.0)**. This document walks you through every feature, architectural pattern, command, and snippet provided by the extension.
+Welcome to the comprehensive user guide for **Node.js Snippets & AI (v0.2.0)**. This document walks you through every feature, architectural pattern, command, and snippet provided by the extensions.
 
 ---
 
