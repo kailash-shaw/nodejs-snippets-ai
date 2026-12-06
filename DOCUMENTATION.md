@@ -1,10 +1,10 @@
 # Complete User Guide & Documentation: Node.js Snippets & AI
 
-Welcome to the comprehensive user guide for **Node.js Snippets & AI (v0.2.0)**. This document walks you through every feature, architectural pattern, command, and snippet provided by the extension.
+Welcome to the comprehensive user guide for **Node.js Snippets & AI (v0.2.0)**. This document walks you through every feature, architectural pattern, command, and snippet provided by the extensions.
 
 ---
 
-## Table of Contents	
+## Table of Contents
 
 1. [Getting Started &amp; Installation](#1-getting-started--installation)
 2. [Activity Bar Side Menu Walkthrough](#2-activity-bar-side-menu-walkthrough)
@@ -177,7 +177,7 @@ Content-Type: application/json
 }
 ```
 
-*Response (`201 Created`):*
+_Response (`201 Created`):_
 
 ```json
 {
@@ -198,7 +198,7 @@ Content-Type: application/json
 GET /api/auth/verify-email?token=e7b0c3f4...
 ```
 
-*Response (`200 OK`):*
+_Response (`200 OK`):_
 
 ```json
 {
@@ -217,7 +217,7 @@ Content-Type: application/json
 }
 ```
 
-*Response (`200 OK`):*
+_Response (`200 OK`):_
 
 ```json
 {
@@ -327,7 +327,12 @@ Calculates safe boundaries and returns:
 ```typescript
 import { uploadToS3 } from "./utils/s3-upload";
 
-const result = await uploadToS3(req.file.buffer, req.file.originalname, req.file.mimetype, "avatars");
+const result = await uploadToS3(
+  req.file.buffer,
+  req.file.originalname,
+  req.file.mimetype,
+  "avatars",
+);
 console.log("File uploaded to:", result.url);
 ```
 
@@ -335,15 +340,15 @@ console.log("File uploaded to:", result.url);
 
 ## 11. Security Hardening Reference
 
-| Threat                                  | Extension Defense                                                              |
-| --------------------------------------- | ------------------------------------------------------------------------------ |
-| **Brute Force Passwords**         | Bcrypt work factor 12 rounds on all password hashes.                           |
+| Threat                            | Extension Defense                                                            |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| **Brute Force Passwords**         | Bcrypt work factor 12 rounds on all password hashes.                         |
 | **Token Guessing**                | `crypto.randomBytes(32)` providing 256 bits of cryptographic entropy.        |
-| **User Enumeration**              | Timing-safe generic responses on auth endpoints.                               |
+| **User Enumeration**              | Timing-safe generic responses on auth endpoints.                             |
 | **HTML Injection / XSS in Email** | `escapeHtml()` applied to all dynamic email variables.                       |
 | **Path Traversal in Uploads**     | Filenames replaced with `randomUUID()`; folder paths sanitized.              |
 | **Unbounded Key Storage (Redis)** | Key length and character whitelist enforced (`/^[a-zA-Z0-9_\-.:]{1,128}$/`). |
-| **Data Leakage in Errors**        | 500 internal errors obscured in production responses.                          |
+| **Data Leakage in Errors**        | 500 internal errors obscured in production responses.                        |
 
 ---
 
