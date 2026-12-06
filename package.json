@@ -3,7 +3,57 @@
   "displayName": "Node.js Snippets & AI",
   "description": "Generate JavaScript and TypeScript Node.js backends with CRUD, authentication, snippets, ORM/ODM relationships, Redis utilities, and file uploads.",
   "version": "0.2.0",
-  "publisher": "Kailash Shaw",
+  "publisher": "nodejs-snippets-ai",
+  "galleryBanner": {
+    "color": "#1E293B",
+    "theme": "dark"
+  },
+  "homepage": "https://github.com/kailash-shaw/nodejs-snippets-ai#readme",
+  "bugs": {
+    "url": "https://github.com/kailash-shaw/nodejs-snippets-ai/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kailash-shaw/nodejs-snippets-ai.git"
+  },
+  "author": "Kailash Shaw",
+  "contributors": [
+    {
+      "name": "Kailash Shaw",
+      "email": "kailash.shaw17@gmail.com"
+    }
+  ],
+  "icon": "icon/image.png",
+  "keywords": [
+    "Node.js",
+    "Node.js Snippets",
+    "Node.js Snippets AI",
+    "Node.js Snippets Generator",
+    "Node.js Snippets AI Generator",
+    "Node.js Snippets AI Generator for VS Code",
+    "Node.js Snippets AI Generator for Visual Studio Code",
+    "Node.js Snippets AI Generator for VS Code Extension",
+    "Node.js Snippets AI Generator for Visual Studio Code Extension",
+    "nodejs",
+    "express",
+    "typescript",
+    "javascript",
+    "snippets",
+    "crud",
+    "backend",
+    "rest api",
+    "jwt",
+    "auth",
+    "mongoose",
+    "prisma",
+    "typeorm",
+    "sequelize",
+    "redis",
+    "swagger",
+    "openapi",
+    "scaffolding",
+    "generator"
+  ],
   "license": "MIT",
   "engines": {
     "vscode": "^1.90.0"
@@ -176,9 +226,5 @@
     "@types/node": "^22.15.30",
     "@types/vscode": "^1.90.0",
     "typescript": "^5.8.3"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/kailash-shaw/nodejs-snippets-ai.git"
   }
 }

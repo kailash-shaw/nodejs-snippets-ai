@@ -960,3 +960,19 @@ describe("All Snippet Files Integrity", () => {
     }
   });
 });
+
+describe("Marketplace & Extension Manifest Readiness", () => {
+  it("verifies package.json has required marketplace metadata and valid contributes", async () => {
+    const raw = await readFile(path.join(process.cwd(), "package.json"), "utf8");
+    const pkg = JSON.parse(raw);
+
+    assert.ok(pkg.name && pkg.displayName && pkg.description && pkg.version);
+    assert.ok(pkg.publisher && pkg.license);
+    assert.ok(pkg.repository?.url && pkg.homepage && pkg.bugs?.url);
+    assert.ok(pkg.galleryBanner?.color && pkg.galleryBanner?.theme);
+    assert.ok(Array.isArray(pkg.keywords) && pkg.keywords.length >= 10);
+    assert.ok(Array.isArray(pkg.categories) && pkg.categories.includes("Snippets"));
+    assert.ok(pkg.engines?.vscode && pkg.main);
+    assert.ok(Array.isArray(pkg.activationEvents) && pkg.activationEvents.length > 0);
+  });
+});
