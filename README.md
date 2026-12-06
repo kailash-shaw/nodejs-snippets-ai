@@ -1,7 +1,7 @@
 # Node.js Snippets & AI (v0.2.0)
 
 [![Tests](<https://img.shields.io/badge/tests-106%20passed-brightgreen.svg>)]()
-[![Node.js](<https://img.shields.io/badge/node-%3E%3D20-blue.svg>)]()
+[![Node.js](<https://img.shields.io/badge/node-%3E%3D22-blue.svg>)]()
 [![TypeScript](https://img.shields.io/badge/typescript-5.8.3-blue.svg)]()
 [![License](https://img.shields.io/badge/license-MIT-green.svg)]()
 
