@@ -313,6 +313,32 @@ Current Test Status:
 
 ---
 
+## 🚀 Automated Marketplace Publishing
+
+Releases are published to the Visual Studio Marketplace by GitHub Actions using Trusted Publishing (OIDC). No Azure DevOps Personal Access Token or GitHub secret is required.
+
+### One-time Marketplace setup
+
+1. In [publisher management](https://marketplace.visualstudio.com/manage), select the `nodejs-snippets-ai` publisher and open **Trusted Publishing**.
+2. Create a policy with:
+   - **Policy name**: `GitHub Actions`
+   - **Repository owner**: `kailash-shaw`
+   - **Repository**: `nodejs-snippets-ai`
+   - **Workflow**: `publish.yml`
+   - **Environment**: leave blank
+3. If the GitHub repository is private, run the workflow within 48 hours after creating the policy to activate it.
+
+### Publish a release
+
+The workflow runs when a version tag is pushed. Update `version` in `package.json` and the root package version in `package-lock.json`, commit and push that change, then tag the commit with the same version prefixed by `v`. For example, for version `0.0.1`:
+
+```bash
+git tag v0.0.1
+git push origin v0.0.1
+```
+
+The workflow installs dependencies, runs `npm test`, verifies the tag matches `package.json`, and publishes using `vsce --oidc`. If the version is already present in the Marketplace, increment it before creating the next tag.
+
 ## 📄 License
 
 MIT © Node.js Snippets & AI Team
