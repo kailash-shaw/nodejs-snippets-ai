@@ -3,7 +3,7 @@
   "displayName": "Node.js Snippets & AI",
   "description": "Generate JavaScript and TypeScript Node.js backends with CRUD, authentication, snippets, ORM/ODM relationships, Redis utilities, and file uploads.",
   "version": "0.2.0",
-  "publisher": "Node",
+  "publisher": "Kailash Shaw",
   "license": "MIT",
   "engines": {
     "vscode": "^1.90.0"
