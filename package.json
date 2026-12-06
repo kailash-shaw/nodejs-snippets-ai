@@ -176,5 +176,9 @@
     "@types/node": "^22.15.30",
     "@types/vscode": "^1.90.0",
     "typescript": "^5.8.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kailash-shaw/nodejs-snippets-ai.git"
   }
 }
