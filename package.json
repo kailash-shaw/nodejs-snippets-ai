@@ -2,7 +2,7 @@
   "name": "nodejs-snippets-ai",
   "displayName": "Node.js Snippets & AI",
   "description": "Generate JavaScript and TypeScript Node.js backends with CRUD, authentication, snippets, ORM/ODM relationships, Redis utilities, and file uploads.",
-  "version": "0.0.4",
+  "version": "v0.0.5",
   "publisher": "nodejs-snippets-ai",
   "galleryBanner": {
     "color": "#1E293B",
